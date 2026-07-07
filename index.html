@@ -1,0 +1,1122 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Shield, 
+  Activity, 
+  AlertTriangle, 
+  CheckCircle2, 
+  Gauge, 
+  BookOpen, 
+  Info, 
+  RotateCcw, 
+  Clock, 
+  UserCheck, 
+  FileText,
+  TrendingUp,
+  HelpCircle,
+  Smartphone,
+  ChevronRight,
+  Sliders,
+  Sparkles,
+  Search
+} from 'lucide-react';
+
+export default function App() {
+  const [lang, setLang] = useState('ar');
+  const [selectedEquipment, setSelectedEquipment] = useState('wellhead');
+  const [customReading, setCustomReading] = useState(0.15);
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [simulatedReading, setSimulatedReading] = useState(0.15);
+  const [calcInput, setCalcInput] = useState(1.5);
+  const [currentTab, setCurrentTab] = useState('dashboard');
+  const [viewMetric, setViewMetric] = useState('uSv'); // uSv/h or CPM
+  
+  // Custom Quiz State
+  const [quizScore, setQuizScore] = useState(null);
+  const [quizAnswers, setQuizAnswers] = useState({});
+
+  // Technical Translations tailored for Oil & Gas standards
+  const translations = {
+    ar: {
+      title: "لوحة NORM التفاعلية لإدارة الإشعاع الطبيعي المصاحب",
+      subtitle: "دليل رقمي متكامل للنسب ومستويات الأمان، بروتوكولات الفحص، ومحاكاة المخاطر في العمليات النفطية",
+      designer: "تصميم: ماجد المحرمي",
+      langToggle: "English",
+      dashboardTab: "لوحة التحكم والمحاكاة",
+      guideTab: "دليل المسح والتشغيل",
+      hazardsTab: "المخاطر والوقاية الوقائية",
+      calcTab: "حاسبة زمن التعرض الآمن",
+      quizTab: "اختبار الجاهزية والسلامة",
+      
+      // Equipment Simulator
+      eqSelectTitle: "اختيار منطقة الفحص أو المعدة النفطية",
+      eqSelectDesc: "اختر أحد المكونات لمحاكاة مستويات الإشعاع الطبيعي المصاحبة الشائعة في المنشأة:",
+      wellhead: "رأس البئر وصمامات الإنتاج (Wellhead)",
+      producedWater: "خزان المياه المصاحبة للإنتاج (Produced Water)",
+      separatorSludge: "الحمأة الداخلية لفاصل الغاز والنفط (Separator Sludge)",
+      tubularScale: "الأنابيب المستبعدة والقشور الكلسية (Tubular Scales)",
+      customLevel: "تحديد قراءة مخصصة للمعاينة",
+      customPlaceholder: "أدخل قراءة مخصصة بالـ µSv/h",
+
+      // Meter Components
+      meterTitle: "شاشة محاكاة جهاز القياس (NORM Meter)",
+      statusSafe: "آمن - ضمن الخلفية الطبيعية",
+      statusMonitor: "مراقبة - تصريح عمل اعتيادي مع الحذر",
+      statusControlled: "منطقة خاضعة للرقابة - تصريح عمل خاص لحماية الإشعاع",
+      statusRestricted: "خطر شديد - منطقة محظورة وإيقاف فوري للعمل",
+      meterMode: "وحدة القياس الحالية",
+      toggleUnit: "تبديل الوحدة إلى",
+      metricUsV: "مايكروسيفرت/ساعة (µSv/h)",
+      metricCpm: "نبضة في الدقيقة (CPM)",
+      recommendationTitle: "الإجراء الفوري الموصى به بالموقع:",
+      
+      // Safety Thresholds
+      thresholdTitle: "المعايير المعتمدة لمعدلات الجرعة الإشعاعية",
+      thLevel: "المستوى",
+      thLimit: "الحد الإشعاعي",
+      thDesc: "الوصف الفني لحقول النفط والغاز",
+      thAction: "الإجراء المطلوب",
+      
+      th1_title: "الخلفية الإشعاعية الطبيعية",
+      th1_limit: "أقل من 0.5 µSv/h (أو أقل من 50 CPM)",
+      th1_desc: "النشاط الإشعاعي الطبيعي للأرض والبيئة المحيطة دون ترسب للمواد.",
+      th1_action: "مسموح بالعمل المعتاد بدون قيود إشعاعية خاصة.",
+
+      th2_title: "حد المراقبة والتنبيه",
+      th2_limit: "0.5 µSv/h إلى 2.5 µSv/h (50 - 250 CPM)",
+      th2_desc: "معدات تحتوي على آثار طفيفة جداً من القشور أو الحمأة المشعة.",
+      th2_action: "يسمح بالعمل الخارجي، يتطلب الحذر ومراقبة مستمرة، ومنع قطع أو فتح المعدات.",
+
+      th3_title: "المنطقة الخاضعة للرقابة (Controlled)",
+      th3_limit: "2.5 µSv/h إلى 7.5 µSv/h (250 - 750 CPM)",
+      th3_desc: "تراكم ملحوظ للرواسب القشرية المشعة داخل الأنابيب وصمامات الفحص وفلترة المياه المصاحبة.",
+      th3_action: "تطويق المنطقة، لوحات تحذيرية، تصريح عمل مخصص لـ NORM، إشراف ضابط السلامة الإشعاعية (RSO).",
+
+      th4_title: "المنطقة المحظورة (Restricted)",
+      th4_limit: "أكثر من 7.5 µSv/h (أكثر من 750 CPM)",
+      th4_desc: "رواسب عالية التركيز وحمأة طينية ملوثة داخل الفواصل الكبيرة أو أثناء عمليات التنظيف المكثفة.",
+      th4_action: "إيقاف العمل فوراً، إخلاء المنطقة غير الضروري، إلزامية استخدام أقنعة التنفس لكامل الوجه وألبسة الوقاية محكمة الإغلاق، وإبلاغ إدارة السلامة العليا فوراً.",
+
+      // How to use / Protocol
+      protocolTitle: "بروتوكول المسح الإشعاعي والتشغيل الآمن لجهاز NORM Meter",
+      protocolIntro: "يجب على فنيي الفحص اتباع الخطوات المعايرة التالية لضمان الحصول على قراءات صحيحة وتجنب التلوث المتبادل:",
+      step1_t: "1. فحص ما قبل التشغيل (Pre-use Checks)",
+      step1_d: "التحقق من صلاحية ملصق المعايرة السنوي، سلامة البطارية (Battery check)، والتحقق من سلامة كاشف غايغر أو الوميض وعدم وجود شروخ بالعدسة.",
+      step2_t: "2. قياس الخلفية الطبيعية (Background Check)",
+      step2_d: "الابتعاد لمسافة 10 أمتار على الأقل من المعدات النفطية المشتبه بها، وتشغيل الجهاز لقياس الخلفية الطبيعية في الموقع وتدوينها كنقطة مرجعية.",
+      step3_t: "3. المسح البطئ والمباشر (Slow Scanning)",
+      step3_d: "تقريب مجس الفحص (Probe) لمسافة 2-5 سم من السطح الخارجي للمعدة دون لمسها مباشرة (لتجنب تلوث المجس). التحرك ببطء شديد بمعدل 2 إلى 5 سم في الثانية.",
+      step4_t: "4. تحديد وتسجيل أعلى القراءات (Peak Hunting)",
+      step4_d: "عند سماع زيادة في وتيرة النبضات الصوتية، توقف في المكان لـ 15 ثانية لتستقر القراءة الرقمية، وسجل أعلى معدل جرعة (Peak Dose Rate).",
+      step5_t: "5. التطهير بعد المسح (Post-Survey Decontamination)",
+      step5_d: "فحص المجس والجهاز للتأكد من عدم انتقال أي ذرات غبار أو سوائل مشعة إليهما، وحفظ الجهاز في الصندوق المخصص والمبطن.",
+
+      // Hazards & PPE
+      hazTitle: "مخاطر الـ NORM ومعدات الحماية الشخصية المطلوبة",
+      hazIntro: "المواد المشعة في النفط والغاز (مثل الراديوم واللوح والرصاص المشع) تطلق أشعة غاما (خطر خارجي) وجزيئات ألفا وبيتا (خطر داخلي جسيم عند الاستنشاق أو البلع أثناء الصيانة).",
+      hazExtTitle: "الخطر الخارجي (External Hazard)",
+      hazExtDesc: "ناتج عن أشعة غاما التي تخترق جدران الأنابيب الفولاذية. الحل يكمن في تطبيق قوانين السلامة الثلاثة: (الزمن، المسافة، الدروع الواقية).",
+      hazIntTitle: "الخطر الداخلي (Internal Hazard) - الأشد خطورة",
+      hazIntDesc: "يحدث عند فتح المعدات للخدمة، التنظيف، أو القطع. يسبب استنشاق الغبار أو الحمأة الجافة إشعاعاً داخلياً مستمراً للأعضاء الحيوية والرئة.",
+      
+      ppeTitle: "مخطط معدات الحماية الإلزامية لحقول النفط (NORM PPE)",
+      ppeLevel: "مستوى الحماية الموصى به",
+      ppeSafe: "معدات الحقل الاعتيادية (FRC, Safety Glasses, Steel-toed boots)",
+      ppeMedium: "نصف قناع تنفس مزود بفلتر غبار (P100)، قفازات نيتريل مزدوجة، غطاء حذاء، ومراقبة الجرعة الشخصية.",
+      ppeHigh: "قناع تنفس كامل الوجه (Full-face respirator) مع فلتر P100، بدلة وقاية ميكانيكية غير مسامية (Tyvek)، قفازات مقاومة للمواد الكيميائية، مراقبة إشعاعية لصيقة وتطهير فوري عند الخروج.",
+
+      // Calculator
+      calcTitle: "حاسبة وقت التعرض الآمن والمسموح به بالموقع",
+      calcIntro: "بناءً على الحد المهني الموصى به للجرعة السنوية (20 ميللي سيفرت سنوياً، ما يعادل حوالي 10 مايكروسيفرت كحد أقصى مسموح للتعرض اليومي لتفادي تراكم الجرعات):",
+      calcLabel: "أدخل قراءة جهاز NORM الحالية بالـ مايكروسيفرت/ساعة (µSv/h):",
+      calcResultTitle: "نتائج تقييم السلامة المهنية للموقع:",
+      calcMaxHours: "الحد الأقصى لزمن العمل الآمن في هذه البقعة يومياً دون تخطي الحدود المهنية:",
+      calcHoursVal: "ساعات",
+      calcInfinite: "مفتوح (مستوى الإشعاع يقع ضمن الحدود الطبيعية)",
+      calcRiskFactor: "تصنيف الخطر الزمني:",
+      calcWarnText: "تنبيه: يجب دائماً تقليص فترة التواجد بالموقع لأدنى حد ممكن تماشياً مع مبدأ ALARA (أقل حد يمكن تحقيقه منطقياً).",
+
+      // Quiz
+      quizTitle: "اختبار قياس الوعي بمخاطر وقوانين NORM في الموقع",
+      quizIntro: "اختبر معلوماتك لضمان استعدادك الكامل لإجراء عمليات المسح والعمل بالقرب من النورم:",
+      q1: "1. ما هو الخطر الأشد خطورة للمواد المشعة NORM أثناء تنظيف وصيانة الفواصِل النفطية؟",
+      q1_o1: "الإشعاع الخارجي فقط من خلف الحديد",
+      q1_o2: "الاستنشاق والبلع للأتربة والحمأة المشعة (الخطر الداخلي)",
+      q2: "2. إذا رصدت قراءة بقيمة 8.5 µSv/h أثناء مسح أنبوب، ما هو الإجراء الصحيح؟",
+      q2_o1: "مواصلة العمل بحذر وبشكل أسرع",
+      q2_o2: "إيقاف العمل فوراً، تطويق المنطقة، واستدعاء ضابط الحماية من الإشعاع (RSO)",
+      q3: "3. ما هي المسافة المثالية والآمنة التي يجب الحفاظ عليها بين مجس جهاز NORM والسطح المقاس؟",
+      q3_o1: "تثبيت المجس وملامسته مباشرة للحمأة الرطبة",
+      q3_o2: "الحفاظ على مسافة 2-5 سم دون ملامسة السطح لتجنب تلوث المجس",
+      submitQuiz: "تأكيد الإجابات وتقييم النتيجة",
+      quizSuccess: "ممتاز! معرفتك ممتازة بقواعد السلامة الإشعاعية وحقول النفط.",
+      quizFail: "مراجعة مطلوبة: يرجى مراجعة إرشادات العمل الآمن ومعدلات الحدود الإشعاعية لتجنب المخاطر.",
+
+      // Sidebar & Extras
+      infoBlock: "معلومات فنية هامة",
+      infoText: "جهاز قياس النورم يكشف أساساً عن أشعة غاما للتفتيش الخارجي، بينما يتطلب الكشف عن تلوث ألفا وبيتا على الجلد والمعدات مجسات ومسحات خاصة (Smear/Wipe test).",
+      footerRights: "جميع الحقوق محفوظة للمحتوى العلمي والتقني لحقول النفط والغاز."
+    },
+    en: {
+      title: "Interactive NORM Dashboard for Oilfield Radiation Management",
+      subtitle: "Digital interactive guide for safe limits, scanning protocols, and risk simulation in petroleum operations",
+      designer: "Designed by: Majid Al-Mahrami",
+      langToggle: "العربية",
+      dashboardTab: "Dashboard & Simulator",
+      guideTab: "Surveying Protocol",
+      hazardsTab: "Hazards & PPE Checklist",
+      calcTab: "Safe Exposure Calculator",
+      quizTab: "Safety Readiness Quiz",
+
+      // Equipment Simulator
+      eqSelectTitle: "Select Inspection Point or Oilfield Equipment",
+      eqSelectDesc: "Choose a component to simulate common NORM levels found in upstream facilities:",
+      wellhead: "Wellhead & Production Valves",
+      producedWater: "Produced Water Storage Tank",
+      separatorSludge: "Separator Internal Sludge Area",
+      tubularScale: "Decommissioned Tubulars / Radioactive Scales",
+      customLevel: "Set Custom Exposure Reading",
+      customPlaceholder: "Enter custom reading in µSv/h",
+
+      // Meter Components
+      meterTitle: "NORM Meter Digital Display Simulation",
+      statusSafe: "Safe - Natural Background Level",
+      statusMonitor: "Monitor Zone - Regular Permit with Caution",
+      statusControlled: "Controlled Area - Radiation Work Permit Required",
+      statusRestricted: "Restricted Area - Immediate STOP Work",
+      meterMode: "Current Meter Mode",
+      toggleUnit: "Switch unit to",
+      metricUsV: "MicroSievert/hour (µSv/h)",
+      metricCpm: "Counts Per Minute (CPM)",
+      recommendationTitle: "Immediate Site Action Recommended:",
+
+      // Safety Thresholds
+      thresholdTitle: "Approved Industry Radiation Dose Rates",
+      thLevel: "Zone Level",
+      thLimit: "Dose Threshold",
+      thDesc: "Oilfield Technical Description",
+      thAction: "Mandatory Action",
+
+      th1_title: "Natural Background Radiation",
+      th1_limit: "Below 0.5 µSv/h (or < 50 CPM)",
+      th1_desc: "Normal terrestrial radiation of the surrounding environment with no material scale buildup.",
+      th1_action: "Routine work permitted. No specialized radiological controls required.",
+
+      th2_title: "Attention & Monitoring Limit",
+      th2_limit: "0.5 µSv/h to 2.5 µSv/h (50 - 250 CPM)",
+      th2_desc: "Equipment containing trace amounts of radioactive scaling or sludge layers.",
+      th2_action: "External work allowed with caution. Continuous monitoring required. Do not cut or open vessels.",
+
+      th3_title: "Controlled Radiation Area",
+      th3_limit: "2.5 µSv/h to 7.5 µSv/h (250 - 750 CPM)",
+      th3_desc: "Noticeable buildup of barium/radium scales in testing lines, manifold valves, or filters.",
+      th3_action: "Barricade area, post radiation signs, issue specific NORM permit, and engage RSO.",
+
+      th4_title: "Restricted High Radiation Area",
+      th4_limit: "Above 7.5 µSv/h (Above 750 CPM)",
+      th4_desc: "Highly concentrated scales and wet radioactive sludge inside main separators or during tank cleaning.",
+      th4_action: "Stop work immediately. Evacuate non-essential personnel. Full-face respirator and sealed Tyvek mandatory.",
+
+      // How to use / Protocol
+      protocolTitle: "Oilfield NORM Surveying & Meter Operation Protocol",
+      protocolIntro: "Inspectors must strictly follow these calibrated steps to ensure reliable readings and prevent cross-contamination:",
+      step1_t: "1. Pre-use Inspections",
+      step1_d: "Verify valid annual calibration certificate. Perform battery check and visual probe check for cracks or contaminants.",
+      step2_t: "2. Background Survey",
+      step2_d: "Move at least 10 meters away from suspected oilfield vessels. Turn on the meter to record background radiation as a baseline reference.",
+      step3_t: "3. Slow Scanning Technique",
+      step3_d: "Hold probe 2-5 cm from the outer steel surface. DO NOT touch the surface directly to avoid contaminating the probe. Scan slowly at 2-5 cm per second.",
+      step4_t: "4. Peak Hunting",
+      step4_d: "If audible clicks increase, pause for 15 seconds to let the display stabilize. Record the highest peak dose rate.",
+      step5_t: "5. Post-Survey & Decon",
+      step5_d: "Perform survey on your own meter and gloves to ensure zero transfer of radioactive dust. Stow meter safely in its padded protective case.",
+
+      // Hazards & PPE
+      hazTitle: "NORM Hazard Pathways & Personal Protection",
+      hazIntro: "NORM isotopes (Radium-226/228, Lead-210) release gamma rays (external) and alpha/beta particles (severe internal threat if inhaled/ingested during mechanical opening).",
+      hazExtTitle: "External Hazard (Gamma Radiation)",
+      hazExtDesc: "Gamma waves penetrate steel pipe walls. Shielding, maximizing distance, and minimizing exposure time are the absolute defenses.",
+      hazIntTitle: "Internal Hazard (Alpha/Beta Intake) - Critical Risk",
+      hazIntDesc: "Occurs during pipe cutting, grinding, or entering separators. Inhaling dry dust or swallowing sludge deposits deposits radioactive emitters permanently in bones/lungs.",
+      
+      ppeTitle: "Oilfield Mandatory NORM PPE Matrix",
+      ppeLevel: "Required Protective Equipment",
+      ppeSafe: "Standard Site PPE (Flame-resistant coveralls, safety glasses, steel-toed boots).",
+      ppeMedium: "Half-mask respirator with P100 filter particulate cartridges, double nitrile gloves, disposable booties, and personal TLD dosimeter.",
+      ppeHigh: "Full-face negative pressure respirator (P100), non-porous chemical & particulate suit (Tyvek), heavy-duty nitrile gloves, active dosimeters, and post-task scanning.",
+
+      // Calculator
+      calcTitle: "Safe Occupational Stay-Time Calculator",
+      calcIntro: "Based on the industry-recommended occupational exposure limit (recommended maximum 10 µSv daily allowance to maintain annual dose well below 20 mSv):",
+      calcLabel: "Enter current NORM meter reading in µSv/h:",
+      calcResultTitle: "Occupational Safety Evaluation Results:",
+      calcMaxHours: "Max safe work duration in this exact spot today without exceeding limits:",
+      calcHoursVal: "Hours",
+      calcInfinite: "Unlimited (Level is within normal background levels)",
+      calcRiskFactor: "Time Risk Factor Classification:",
+      calcWarnText: "Note: Always minimize presence near radiation sources following the ALARA principle (As Low As Reasonably Achievable).",
+
+      // Quiz
+      quizTitle: "NORM Awareness & Compliance Assessment",
+      quizIntro: "Test your knowledge to ensure you are fully prepared to conduct surveying and work around NORM sites safely:",
+      q1: "1. What is the most dangerous hazard pathway of NORM during internal vessel cleaning?",
+      q1_o1: "External gamma radiation from outside the shell",
+      q1_o2: "Inhalation or ingestion of radioactive dust/sludge (Internal pathway)",
+      q2: "2. If your NORM meter spikes to 8.5 µSv/h on a tubular layout, what must you do?",
+      q2_o1: "Continue the work quicker to finish early",
+      q2_o2: "Halt operations immediately, barricade the area, and contact the RSO",
+      q3: "3. What is the recommended distance to maintain between the NORM probe and the surface?",
+      q3_o1: "Rest the probe directly onto wet sludge for maximum readings",
+      q3_o2: "Keep it 2-5 cm away to get accurate readings while preventing probe contamination",
+      submitQuiz: "Evaluate Answers & Get Score",
+      quizSuccess: "Excellent! You have high competency in oilfield radiation safety rules.",
+      quizFail: "Review Required: Please study the threshold limits and safety protocols again to ensure on-site compliance.",
+
+      // Sidebar & Extras
+      infoBlock: "Vital Technical Fact",
+      infoText: "Common NORM survey meters detect gamma radiation from the outside. Loose alpha/beta surface contamination checks require dedicated smear/wipe testing on skin and tools.",
+      footerRights: "All rights reserved. Professional Oilfield Safety Guidelines and Technical Content."
+    }
+  };
+
+  const t = translations[lang];
+
+  // Map predefined equipment to simulated microSievert levels
+  const equipmentReadings = {
+    wellhead: 0.12,
+    producedWater: 1.45,
+    separatorSludge: 14.8,
+    tubularScale: 5.6
+  };
+
+  // Run simulation effect for realism
+  useEffect(() => {
+    let target = customReading;
+    if (selectedEquipment !== 'custom') {
+      target = equipmentReadings[selectedEquipment];
+    }
+    
+    setIsSimulating(true);
+    const interval = setInterval(() => {
+      // Simulate real ionization fluctuation (+- 8% random noise)
+      const noise = (Math.random() - 0.5) * (target * 0.12);
+      const output = Math.max(0.05, Number((target + noise).toFixed(2)));
+      setSimulatedReading(output);
+      setIsSimulating(false);
+    }, 450);
+
+    return () => clearInterval(interval);
+  }, [selectedEquipment, customReading]);
+
+  // Determine hazard level and color based on current microSievert reading
+  const getStatusDetails = (readingVal) => {
+    if (readingVal < 0.5) {
+      return {
+        text: t.statusSafe,
+        color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
+        bg: 'bg-emerald-500',
+        badge: 'bg-emerald-500 text-slate-900',
+        desc: lang === 'ar' 
+          ? "مستوى آمن وطبيعي. العمليات الاعتيادية مستمرة دون قيود إضافية." 
+          : "Safe normal background. Standard operations can proceed without radiological constraints.",
+        action: lang === 'ar'
+          ? "لا توجد قيود على الموقع. اتبع السلامة العامة المهنية."
+          : "No specific radiological precautions required. Standard safety rules apply."
+      };
+    } else if (readingVal >= 0.5 && readingVal < 2.5) {
+      return {
+        text: t.statusMonitor,
+        color: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+        bg: 'bg-amber-400',
+        badge: 'bg-amber-400 text-slate-900',
+        desc: lang === 'ar'
+          ? "آثار منخفضة للإشعاع الطبيعي. العمل الخارجي آمن. يُمنع فتح أو قطع الأنابيب الفولاذية دون إذن."
+          : "Trace NORM detected. Exterior work is safe. Avoid hot-cutting or opening systems without approval.",
+        action: lang === 'ar'
+          ? "الحذر العادي، التدوين السجل الإشعاعي، يمنع توليد الغبار."
+          : "Exercise caution. Track readings. Strictly avoid actions generating dust/particles."
+      };
+    } else if (readingVal >= 2.5 && readingVal < 7.5) {
+      return {
+        text: t.statusControlled,
+        color: 'text-orange-400 bg-orange-500/10 border-orange-500/30',
+        bg: 'bg-orange-500',
+        badge: 'bg-orange-500 text-slate-900',
+        desc: lang === 'ar'
+          ? "تراكم رواسب وقشور نشطة. المنطقة تتطلب تطويقاً كاملاً وتصريح عمل خاص بالمواد المشعة."
+          : "Substantial active scaling. Requires barrier control and a dedicated NORM Work Permit.",
+        action: lang === 'ar'
+          ? "تطويق الموقع، ارتداء قناع التنفس ونصف بدلة الحماية، واستدعاء الـ RSO لتقييم بيئة العمل."
+          : "Barricade access, wear half-mask respirators, double glove, and involve RSO for work validation."
+      };
+    } else {
+      return {
+        text: t.statusRestricted,
+        color: 'text-red-400 bg-red-500/10 border-red-500/30',
+        bg: 'bg-red-500',
+        badge: 'bg-red-500 text-white animate-pulse',
+        desc: lang === 'ar'
+          ? "تركيز عالٍ جداً للمواد المشعة (خاصة الحمأة والرواسب الجافة). خطر فوري عند الاستنشاق."
+          : "Extremely high concentration of radioactive material. High internal intake hazard risk.",
+        action: lang === 'ar'
+          ? "أوقف العمل حالاً! إخلاء فوري لغير الحاملين لأقنعة الوجه المتكاملة وبدلات Tyvek المحكمة."
+          : "STOP work immediately! Evacuate non-essential personnel. Full-face breathing apparatus & full Tyvek suits mandatory."
+      };
+    }
+  };
+
+  const currentStatus = getStatusDetails(simulatedReading);
+
+  // Convert uSv/h to Counts Per Minute (CPM) for oilfield scintillation detectors
+  // Note: Standard conversion for Radium-226 in typical industry meters is ~ 1 uSv/h ≈ 100-120 cpm (approximation)
+  const formatReading = (readingVal) => {
+    if (viewMetric === 'uSv') {
+      return `${readingVal.toFixed(2)} µSv/h`;
+    } else {
+      const cpmVal = Math.round(readingVal * 100);
+      return `${cpmVal} CPM`;
+    }
+  };
+
+  // Time Exposure Safe Limit Calculations
+  const calculateSafeTime = (uSvVal) => {
+    if (uSvVal <= 0.2) return { time: 'infinite', rating: 'Safe / آمن', color: 'text-emerald-400' };
+    
+    // Standard occupational safe daily limit guideline is 10 uSv per day
+    const dailyLimit = 10; // uSv
+    const hours = dailyLimit / uSvVal;
+    
+    if (hours > 24) {
+      return { 
+        time: hours.toFixed(1), 
+        rating: lang === 'ar' ? 'منخفض المخاطر الإشعاعية' : 'Low Radiation Risk',
+        color: 'text-emerald-400' 
+      };
+    } else if (hours >= 2 && hours <= 24) {
+      return { 
+        time: hours.toFixed(1), 
+        rating: lang === 'ar' ? 'مخاطر معتدلة - يتطلب التحكم بالزمن' : 'Moderate Risk - Time constraint required',
+        color: 'text-amber-400' 
+      };
+    } else {
+      return { 
+        time: hours.toFixed(2), 
+        rating: lang === 'ar' ? 'خطر حرج - يسمح بفترات قصيرة جداً ومقننة' : 'Critical Hazard - Very short restricted stay only',
+        color: 'text-red-400' 
+      };
+    }
+  };
+
+  const calculatedInfo = calculateSafeTime(calcInput);
+
+  // Simple Safety Quiz Logic
+  const handleQuizAnswer = (questionIndex, optionIndex) => {
+    setQuizAnswers({
+      ...quizAnswers,
+      [questionIndex]: optionIndex
+    });
+  };
+
+  const evaluateQuiz = () => {
+    let score = 0;
+    if (quizAnswers[1] === 2) score += 1; // q1_o2
+    if (quizAnswers[2] === 2) score += 1; // q2_o2
+    if (quizAnswers[3] === 2) score += 1; // q3_o2
+    setQuizScore(score);
+  };
+
+  return (
+    <div className={`min-h-screen text-slate-100 font-sans ${lang === 'ar' ? 'rtl' : 'ltr'}`} style={{ backgroundColor: '#0b1329' }}>
+      
+      {/* Top Professional Header */}
+      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50 px-4 py-3">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+          
+          {/* Logo & Identity */}
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl shadow-lg shadow-orange-500/20 flex items-center justify-center">
+              <Activity className="h-6 w-6 text-slate-950 animate-pulse" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="font-extrabold text-xl md:text-2xl tracking-wide bg-gradient-to-r from-amber-400 via-orange-400 to-yellow-500 bg-clip-text text-transparent">
+                  {t.title}
+                </h1>
+                <span className="text-[10px] px-2 py-0.5 bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 rounded-full font-bold uppercase tracking-wider">
+                  Oilfield Edition
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5 font-medium">{t.subtitle}</p>
+            </div>
+          </div>
+
+          {/* Action Row: Designer Stamp & Language Toggle */}
+          <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
+            
+            {/* Elegant Designer Signature */}
+            <div className="px-4 py-2 bg-slate-800/60 rounded-xl border border-slate-700/50 flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-amber-400" />
+              <span className="text-xs font-bold text-slate-200 tracking-wide">
+                {t.designer}
+              </span>
+            </div>
+
+            {/* Language Switcher Button */}
+            <button
+              onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 hover:from-amber-400 hover:to-orange-400 transition-all duration-300 shadow-md shadow-amber-500/10 focus:outline-none"
+            >
+              <span className="font-semibold uppercase">{lang === 'ar' ? 'English' : 'العربية'}</span>
+            </button>
+          </div>
+
+        </div>
+      </header>
+
+      {/* Main Body */}
+      <main className="max-w-7xl mx-auto px-4 py-6 md:py-8">
+        
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap gap-2 mb-8 bg-slate-900/60 p-1.5 rounded-2xl border border-slate-800/80">
+          {[
+            { id: 'dashboard', label: t.dashboardTab, icon: Gauge },
+            { id: 'guide', label: t.guideTab, icon: BookOpen },
+            { id: 'hazards', label: t.hazardsTab, icon: Shield },
+            { id: 'calc', label: t.calcTab, icon: Clock },
+            { id: 'quiz', label: t.quizTab, icon: UserCheck }
+          ].map((tab) => {
+            const IconComponent = tab.icon;
+            const isActive = currentTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setCurrentTab(tab.id)}
+                className={`flex items-center gap-2.5 px-4 md:px-5 py-3 rounded-xl text-xs md:text-sm font-semibold transition-all duration-300 ${
+                  isActive 
+                    ? 'bg-slate-800 text-amber-400 shadow-inner border border-slate-700' 
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                }`}
+              >
+                <IconComponent className={`h-4.5 w-4.5 ${isActive ? 'text-amber-400' : 'text-slate-400'}`} />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab Content 1: Dashboard & Simulation */}
+        {currentTab === 'dashboard' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            {/* Left Side: Simulation Controls */}
+            <div className="lg:col-span-5 space-y-6">
+              
+              {/* Card - Equipment Selector */}
+              <div className="bg-slate-900/50 rounded-2xl p-6 border border-slate-800">
+                <h3 className="text-md font-bold text-slate-100 flex items-center gap-2 mb-2">
+                  <Sliders className="h-5 w-5 text-amber-400" />
+                  {t.eqSelectTitle}
+                </h3>
+                <p className="text-xs text-slate-400 mb-4">{t.eqSelectDesc}</p>
+
+                <div className="space-y-2.5">
+                  {[
+                    { id: 'wellhead', label: t.wellhead, base: 0.12 },
+                    { id: 'producedWater', label: t.producedWater, base: 1.45 },
+                    { id: 'separatorSludge', label: t.separatorSludge, base: 14.8 },
+                    { id: 'tubularScale', label: t.tubularScale, base: 5.6 }
+                  ].map((eq) => (
+                    <button
+                      key={eq.id}
+                      onClick={() => setSelectedEquipment(eq.id)}
+                      className={`w-full text-right flex items-center justify-between p-4 rounded-xl border transition-all duration-300 ${
+                        selectedEquipment === eq.id
+                          ? 'bg-amber-500/10 border-amber-500/50 text-amber-300 font-bold'
+                          : 'bg-slate-950/40 border-slate-800 hover:border-slate-700 text-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-2.5 h-2.5 rounded-full ${selectedEquipment === eq.id ? 'bg-amber-400 animate-ping' : 'bg-slate-700'}`} />
+                        <span className="text-xs md:text-sm">{eq.label}</span>
+                      </div>
+                      <span className="text-xs font-mono bg-slate-900/80 px-2.5 py-1 rounded-md border border-slate-800 text-slate-400">
+                        ~{eq.base} µSv/h
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Custom Reading Toggle */}
+                <div className="mt-4 pt-4 border-t border-slate-800">
+                  <button
+                    onClick={() => setSelectedEquipment('custom')}
+                    className={`w-full text-right flex items-center justify-between p-4 rounded-xl border transition-all duration-300 mb-3 ${
+                      selectedEquipment === 'custom'
+                        ? 'bg-amber-500/10 border-amber-500/50 text-amber-300 font-bold'
+                        : 'bg-slate-950/40 border-slate-800 hover:border-slate-700 text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-2.5 h-2.5 rounded-full ${selectedEquipment === 'custom' ? 'bg-amber-400 animate-ping' : 'bg-slate-700'}`} />
+                      <span className="text-xs md:text-sm">{t.customLevel}</span>
+                    </div>
+                  </button>
+
+                  {selectedEquipment === 'custom' && (
+                    <div className="relative rounded-xl bg-slate-950/60 p-3 border border-slate-800">
+                      <label className="block text-[11px] text-slate-400 mb-1.5">{t.customPlaceholder}</label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="range"
+                          min="0.05"
+                          max="25.0"
+                          step="0.1"
+                          value={customReading}
+                          onChange={(e) => setCustomReading(parseFloat(e.target.value))}
+                          className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                        />
+                        <span className="text-sm font-mono font-bold text-amber-400 whitespace-nowrap bg-slate-900 px-2 py-1 rounded border border-slate-700">
+                          {customReading.toFixed(2)} µSv/h
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+              </div>
+
+            </div>
+
+            {/* Right Side: Meter Simulation & Visualizer */}
+            <div className="lg:col-span-7 space-y-6">
+              
+              {/* High Tech NORM Meter Display Container */}
+              <div className="bg-slate-900 rounded-3xl p-6 md:p-8 border-2 border-slate-800 shadow-xl relative overflow-hidden">
+                
+                {/* Embedded subtle radioactive symbol as background */}
+                <div className="absolute right-4 bottom-4 opacity-5 pointer-events-none">
+                  <svg width="220" height="220" viewBox="0 0 100 100" className="text-slate-300 fill-current">
+                    <path d="M50 0 A 50 50 0 0 0 14.64 85.36 L 35.36 64.64 A 20 20 0 0 1 50 30 A 20 20 0 0 1 64.64 64.64 L 85.36 85.36 A 50 50 0 0 0 50 0 Z" />
+                    <circle cx="50" cy="50" r="10" />
+                  </svg>
+                </div>
+
+                <div className="flex justify-between items-center mb-6">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-3 w-3 relative">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
+                    </span>
+                    <span className="text-xs font-bold tracking-widest text-slate-400 uppercase">Live Detection Signal</span>
+                  </div>
+                  
+                  {/* Digital Unit Toggle */}
+                  <div className="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button 
+                      onClick={() => setViewMetric('uSv')}
+                      className={`text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all ${
+                        viewMetric === 'uSv' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                      }`}
+                    >
+                      µSv/h
+                    </button>
+                    <button 
+                      onClick={() => setViewMetric('cpm')}
+                      className={`text-[11px] font-bold px-3 py-1.5 rounded-lg transition-all ${
+                        viewMetric === 'cpm' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                      }`}
+                    >
+                      CPM
+                    </button>
+                  </div>
+                </div>
+
+                {/* Big Digital Screen */}
+                <div className="bg-slate-950 rounded-2xl p-6 md:p-8 border border-slate-800 flex flex-col items-center justify-center text-center relative shadow-inner">
+                  
+                  <span className="text-xs font-bold tracking-wider text-slate-500 uppercase mb-2">
+                    {t.meterTitle}
+                  </span>
+
+                  <div className={`text-4xl md:text-6xl font-mono font-extrabold tracking-tight transition-all duration-300 ${
+                    isSimulating ? 'opacity-40 scale-95' : 'opacity-100 scale-100'
+                  } ${
+                    simulatedReading < 0.5 ? 'text-emerald-400' :
+                    simulatedReading < 2.5 ? 'text-amber-400' :
+                    simulatedReading < 7.5 ? 'text-orange-400' : 'text-red-500'
+                  }`}>
+                    {formatReading(simulatedReading)}
+                  </div>
+
+                  <div className="flex items-center gap-2 mt-4">
+                    <div className={`w-3.5 h-3.5 rounded-full ${currentStatus.bg} shadow-md shadow-slate-950`} />
+                    <span className="text-sm font-bold text-slate-300">{currentStatus.text}</span>
+                  </div>
+
+                  {/* Analog style arc visualizer */}
+                  <div className="w-full mt-6 bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
+                    <div 
+                      className={`h-full transition-all duration-500 ease-out ${currentStatus.bg}`}
+                      style={{ width: `${Math.min(100, (simulatedReading / 20) * 100)}%` }}
+                    />
+                  </div>
+                  <div className="w-full flex justify-between text-[10px] text-slate-500 font-mono mt-1 px-1">
+                    <span>0.0 µSv</span>
+                    <span>5.0</span>
+                    <span>10.0</span>
+                    <span>15.0</span>
+                    <span>20.0+ µSv</span>
+                  </div>
+
+                </div>
+
+                {/* Technical Description & Real-time Action */}
+                <div className="mt-6 space-y-4">
+                  <div className="bg-slate-950/40 rounded-xl p-4 border border-slate-800">
+                    <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+                      {currentStatus.desc}
+                    </p>
+                  </div>
+
+                  <div className={`rounded-xl p-4 border ${currentStatus.color}`}>
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider mb-1 flex items-center gap-2">
+                      <AlertTriangle className="h-4.5 w-4.5" />
+                      {t.recommendationTitle}
+                    </h4>
+                    <p className="text-xs md:text-sm font-semibold opacity-90 leading-relaxed">
+                      {currentStatus.action}
+                    </p>
+                  </div>
+                </div>
+
+              </div>
+
+              {/* Extra Info Box */}
+              <div className="bg-slate-900/30 rounded-2xl p-4 border border-slate-800/80 flex items-start gap-3">
+                <Info className="h-5 w-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-xs font-bold text-slate-300">{t.infoBlock}</h4>
+                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">{t.infoText}</p>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        )}
+
+        {/* Tab Content 2: Technical Thresholds & Guidelines */}
+        {currentTab === 'guide' && (
+          <div className="space-y-8">
+            
+            {/* Threshold Guide Table */}
+            <div className="bg-slate-900/50 rounded-2xl p-6 border border-slate-800">
+              <div className="flex items-center gap-2 mb-4">
+                <Activity className="h-5 w-5 text-amber-400" />
+                <h3 className="text-lg font-bold text-slate-100">{t.thresholdTitle}</h3>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                
+                {/* Card 1: Safe */}
+                <div className="bg-slate-950/60 p-5 rounded-xl border border-emerald-500/20 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[10px] px-2.5 py-1 bg-emerald-500/10 text-emerald-400 font-bold rounded-md border border-emerald-500/20 uppercase">
+                      LEVEL 1
+                    </span>
+                    <h4 className="text-sm font-extrabold text-slate-200 mt-3">{t.th1_title}</h4>
+                    <p className="text-xs font-mono font-bold text-emerald-400 mt-1">{t.th1_limit}</p>
+                    <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">{t.th1_desc}</p>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-slate-800 text-xs font-semibold text-emerald-300">
+                    {t.th1_action}
+                  </div>
+                </div>
+
+                {/* Card 2: Monitor */}
+                <div className="bg-slate-950/60 p-5 rounded-xl border border-amber-500/20 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[10px] px-2.5 py-1 bg-amber-500/10 text-amber-400 font-bold rounded-md border border-amber-500/20 uppercase">
+                      LEVEL 2
+                    </span>
+                    <h4 className="text-sm font-extrabold text-slate-200 mt-3">{t.th2_title}</h4>
+                    <p className="text-xs font-mono font-bold text-amber-400 mt-1">{t.th2_limit}</p>
+                    <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">{t.th2_desc}</p>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-slate-800 text-xs font-semibold text-amber-300">
+                    {t.th2_action}
+                  </div>
+                </div>
+
+                {/* Card 3: Controlled */}
+                <div className="bg-slate-950/60 p-5 rounded-xl border border-orange-500/20 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[10px] px-2.5 py-1 bg-orange-500/10 text-orange-400 font-bold rounded-md border border-orange-500/20 uppercase">
+                      LEVEL 3
+                    </span>
+                    <h4 className="text-sm font-extrabold text-slate-200 mt-3">{t.th3_title}</h4>
+                    <p className="text-xs font-mono font-bold text-orange-400 mt-1">{t.th3_limit}</p>
+                    <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">{t.th3_desc}</p>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-slate-800 text-xs font-semibold text-orange-300">
+                    {t.th3_action}
+                  </div>
+                </div>
+
+                {/* Card 4: Restricted */}
+                <div className="bg-slate-950/60 p-5 rounded-xl border border-red-500/20 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[10px] px-2.5 py-1 bg-red-500/10 text-red-400 font-bold rounded-md border border-red-500/20 uppercase">
+                      LEVEL 4
+                    </span>
+                    <h4 className="text-sm font-extrabold text-slate-200 mt-3">{t.th4_title}</h4>
+                    <p className="text-xs font-mono font-bold text-red-400 mt-1">{t.th4_limit}</p>
+                    <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">{t.th4_desc}</p>
+                  </div>
+                  <div className="mt-4 pt-4 border-t border-slate-800 text-xs font-semibold text-red-300">
+                    {t.th4_action}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            {/* Protocol Steps Checklist */}
+            <div className="bg-slate-900/50 rounded-2xl p-6 border border-slate-800">
+              <div className="flex items-center gap-2 mb-3">
+                <BookOpen className="h-5 w-5 text-amber-400" />
+                <h3 className="text-lg font-bold text-slate-100">{t.protocolTitle}</h3>
+              </div>
+              <p className="text-xs text-slate-400 mb-6 leading-relaxed">{t.protocolIntro}</p>
+
+              <div className="space-y-4">
+                {[
+                  { title: t.step1_t, desc: t.step1_d },
+                  { title: t.step2_t, desc: t.step2_d },
+                  { title: t.step3_t, desc: t.step3_d },
+                  { title: t.step4_t, desc: t.step4_d },
+                  { title: t.step5_t, desc: t.step5_d }
+                ].map((step, idx) => (
+                  <div key={idx} className="flex gap-4 p-4 rounded-xl bg-slate-950/40 border border-slate-800 hover:border-slate-750 transition-all">
+                    <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 font-bold flex items-center justify-center flex-shrink-0">
+                      {idx + 1}
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-extrabold text-slate-200">{step.title}</h4>
+                      <p className="text-xs text-slate-400 mt-1 leading-relaxed">{step.desc}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* Tab Content 3: Hazards & Safety Measures */}
+        {currentTab === 'hazards' && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            {/* Hazards Breakdown */}
+            <div className="bg-slate-900/50 rounded-2xl p-6 border border-slate-800 space-y-6">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5 text-amber-400" />
+                <h3 className="text-lg font-bold text-slate-100">{t.hazTitle}</h3>
+              </div>
+              <p className="text-xs text-slate-400 leading-relaxed">{t.hazIntro}</p>
+
+              <div className="space-y-4">
+                {/* External Hazard */}
+                <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-850">
+                  <h4 className="text-sm font-extrabold text-amber-400 flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                    {t.hazExtTitle}
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-2 leading-relaxed">{t.hazExtDesc}</p>
+                </div>
+
+                {/* Internal Hazard */}
+                <div className="bg-slate-950/60 p-4 rounded-xl border border-red-500/10">
+                  <h4 className="text-sm font-extrabold text-red-400 flex items-center gap-2">
+                    <div className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                    {t.hazIntTitle}
+                  </h4>
+                  <p className="text-xs text-slate-400 mt-2 leading-relaxed">{t.hazIntDesc}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* PPE Matrix Required for Site Work */}
+            <div className="bg-slate-900/50 rounded-2xl p-6 border border-slate-800 space-y-6">
+              <div className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-amber-400" />
+                <h3 className="text-lg font-bold text-slate-100">{t.ppeTitle}</h3>
+              </div>
+
+              <div className="space-y-4">
+                
+                {/* Safe PPE */}
+                <div className="p-4 rounded-xl bg-slate-950/40 border border-emerald-500/20">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-xs font-bold text-emerald-400">Level 1 PPE</span>
+                    <span className="text-[10px] px-2 py-0.5 bg-emerald-500/10 text-emerald-400 rounded border border-emerald-500/20 uppercase font-mono">
+                      Safe Base
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">{t.ppeSafe}</p>
+                </div>
+
+                {/* Medium PPE */}
+                <div className="p-4 rounded-xl bg-slate-950/40 border border-amber-500/20">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-xs font-bold text-amber-400">Level 2/3 PPE (Controlled)</span>
+                    <span className="text-[10px] px-2 py-0.5 bg-amber-500/10 text-amber-400 rounded border border-amber-500/20 uppercase font-mono">
+                      Contamination Lock
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">{t.ppeMedium}</p>
+                </div>
+
+                {/* High PPE */}
+                <div className="p-4 rounded-xl bg-slate-950/40 border border-red-500/20">
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-xs font-bold text-red-400">Level 4 PPE (Critical/Restricted)</span>
+                    <span className="text-[10px] px-2 py-0.5 bg-red-500/10 text-red-400 rounded border border-red-500/20 uppercase font-mono">
+                      Maximum Shielding
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">{t.ppeHigh}</p>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* Tab Content 4: Stay-Time Calculator */}
+        {currentTab === 'calc' && (
+          <div className="max-w-3xl mx-auto bg-slate-900/50 rounded-3xl p-6 md:p-8 border border-slate-800 space-y-6">
+            
+            <div className="flex items-center gap-2.5">
+              <Clock className="h-6 w-6 text-amber-400" />
+              <h3 className="text-xl font-bold text-slate-100">{t.calcTitle}</h3>
+            </div>
+            
+            <p className="text-xs md:text-sm text-slate-400 leading-relaxed">
+              {t.calcIntro}
+            </p>
+
+            <div className="bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
+              <label className="block text-xs md:text-sm font-bold text-slate-300">
+                {t.calcLabel}
+              </label>
+              
+              <div className="flex items-center gap-4">
+                <input
+                  type="number"
+                  value={calcInput}
+                  onChange={(e) => setCalcInput(Math.max(0.01, parseFloat(e.target.value) || 0.1))}
+                  className="bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-sm font-mono text-amber-300 w-full focus:outline-none focus:border-amber-500"
+                  placeholder="0.15"
+                  step="0.05"
+                />
+                <span className="text-xs font-bold text-slate-400 whitespace-nowrap">µSv/h</span>
+              </div>
+
+              {/* Slider for quick calc changes */}
+              <input
+                type="range"
+                min="0.1"
+                max="50"
+                step="0.5"
+                value={calcInput}
+                onChange={(e) => setCalcInput(parseFloat(e.target.value))}
+                className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500 mt-2"
+              />
+            </div>
+
+            {/* Calculations Result Output */}
+            <div className="bg-slate-950/80 rounded-2xl p-6 border border-slate-850 space-y-4">
+              <h4 className="text-xs font-extrabold text-slate-400 uppercase tracking-widest">
+                {t.calcResultTitle}
+              </h4>
+
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 py-2 border-b border-slate-800">
+                <span className="text-xs md:text-sm text-slate-300 font-medium">
+                  {t.calcMaxHours}
+                </span>
+                <span className="text-lg md:text-2xl font-mono font-extrabold text-amber-400">
+                  {calculatedInfo.time === 'infinite' ? t.calcInfinite : `${calculatedInfo.time} ${t.calcHoursVal}`}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between py-2 border-b border-slate-800">
+                <span className="text-xs md:text-sm text-slate-300 font-medium">
+                  {t.calcRiskFactor}
+                </span>
+                <span className={`text-xs md:text-sm font-bold ${calculatedInfo.color}`}>
+                  {calculatedInfo.rating}
+                </span>
+              </div>
+
+              <div className="p-3.5 bg-yellow-500/5 rounded-xl border border-yellow-500/10 text-[11px] text-yellow-400/80 leading-relaxed">
+                {t.calcWarnText}
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* Tab Content 5: Knowledge Quiz */}
+        {currentTab === 'quiz' && (
+          <div className="max-w-3xl mx-auto bg-slate-900/50 rounded-3xl p-6 md:p-8 border border-slate-800 space-y-6">
+            
+            <div className="flex items-center gap-2.5">
+              <UserCheck className="h-6 w-6 text-amber-400" />
+              <h3 className="text-xl font-bold text-slate-100">{t.quizTitle}</h3>
+            </div>
+            
+            <p className="text-xs md:text-sm text-slate-400 leading-relaxed">
+              {t.quizIntro}
+            </p>
+
+            <div className="space-y-6 mt-4">
+              {/* Question 1 */}
+              <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-850 space-y-3">
+                <h4 className="text-xs md:text-sm font-bold text-slate-200">{t.q1}</h4>
+                <div className="grid grid-cols-1 gap-2.5">
+                  <button 
+                    onClick={() => handleQuizAnswer(1, 1)}
+                    className={`text-right p-3.5 rounded-xl border text-xs md:text-sm transition-all ${
+                      quizAnswers[1] === 1 
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-300 font-bold' 
+                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750 text-slate-300'
+                    }`}
+                  >
+                    {t.q1_o1}
+                  </button>
+                  <button 
+                    onClick={() => handleQuizAnswer(1, 2)}
+                    className={`text-right p-3.5 rounded-xl border text-xs md:text-sm transition-all ${
+                      quizAnswers[1] === 2 
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-300 font-bold' 
+                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750 text-slate-300'
+                    }`}
+                  >
+                    {t.q1_o2}
+                  </button>
+                </div>
+              </div>
+
+              {/* Question 2 */}
+              <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-850 space-y-3">
+                <h4 className="text-xs md:text-sm font-bold text-slate-200">{t.q2}</h4>
+                <div className="grid grid-cols-1 gap-2.5">
+                  <button 
+                    onClick={() => handleQuizAnswer(2, 1)}
+                    className={`text-right p-3.5 rounded-xl border text-xs md:text-sm transition-all ${
+                      quizAnswers[2] === 1 
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-300 font-bold' 
+                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750 text-slate-300'
+                    }`}
+                  >
+                    {t.q2_o1}
+                  </button>
+                  <button 
+                    onClick={() => handleQuizAnswer(2, 2)}
+                    className={`text-right p-3.5 rounded-xl border text-xs md:text-sm transition-all ${
+                      quizAnswers[2] === 2 
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-300 font-bold' 
+                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750 text-slate-300'
+                    }`}
+                  >
+                    {t.q2_o2}
+                  </button>
+                </div>
+              </div>
+
+              {/* Question 3 */}
+              <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-850 space-y-3">
+                <h4 className="text-xs md:text-sm font-bold text-slate-200">{t.q3}</h4>
+                <div className="grid grid-cols-1 gap-2.5">
+                  <button 
+                    onClick={() => handleQuizAnswer(3, 1)}
+                    className={`text-right p-3.5 rounded-xl border text-xs md:text-sm transition-all ${
+                      quizAnswers[3] === 1 
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-300 font-bold' 
+                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750 text-slate-300'
+                    }`}
+                  >
+                    {t.q3_o1}
+                  </button>
+                  <button 
+                    onClick={() => handleQuizAnswer(3, 2)}
+                    className={`text-right p-3.5 rounded-xl border text-xs md:text-sm transition-all ${
+                      quizAnswers[3] === 2 
+                        ? 'border-amber-500 bg-amber-500/10 text-amber-300 font-bold' 
+                        : 'border-slate-800 bg-slate-900/30 hover:border-slate-750 text-slate-300'
+                    }`}
+                  >
+                    {t.q3_o2}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                onClick={evaluateQuiz}
+                className="w-full py-4 rounded-2xl font-bold text-slate-950 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 transition-all duration-300 text-sm shadow-md shadow-orange-500/10"
+              >
+                {t.submitQuiz}
+              </button>
+
+              {/* Quiz Results Indicator */}
+              {quizScore !== null && (
+                <div className={`p-6 rounded-2xl border ${
+                  quizScore >= 2 
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' 
+                    : 'bg-red-500/10 border-red-500/30 text-red-300'
+                }`}>
+                  <div className="flex items-center gap-3 mb-2">
+                    {quizScore >= 2 ? (
+                      <CheckCircle2 className="h-6 w-6 text-emerald-400" />
+                    ) : (
+                      <AlertTriangle className="h-6 w-6 text-red-400" />
+                    )}
+                    <span className="text-lg font-extrabold">
+                      {lang === 'ar' ? 'النتيجة المستحقة:' : 'Your Score:'} {quizScore} / 3
+                    </span>
+                  </div>
+                  <p className="text-xs md:text-sm leading-relaxed">
+                    {quizScore >= 2 ? t.quizSuccess : t.quizFail}
+                  </p>
+                </div>
+              )}
+
+            </div>
+
+          </div>
+        )}
+
+      </main>
+
+      {/* Footer Design Stamp */}
+      <footer className="border-t border-slate-850 bg-slate-950/80 text-slate-500 text-xs py-8 mt-12">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="text-center md:text-right">
+            <span className="font-bold text-slate-300 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+              {t.designer}
+            </span>
+            <p className="mt-2 text-[10px] text-slate-500">{t.footerRights}</p>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-amber-500" />
+            <span className="font-mono text-[10px] tracking-wider uppercase text-slate-400">NORM radiation monitoring system v2.5</span>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  );
+}
+
